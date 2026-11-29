@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.endurance24h.game'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.endurance24h.game"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
+
+// Modo offline: descarga three.js r128 a assets/libs en cada build (si no existe)
+tasks.register('downloadThree') {
+    def out = file('src/main/assets/libs/three.min.js')
+    outputs.file(out)
+    onlyIf { !out.exists() || out.length() < 100000 }
+    doLast {
+        def urls = [
+            'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+            'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
+        ]
+        out.parentFile.mkdirs()
+        def ok = false
+        for (u in urls) {
+            try {
+                new URL(u).withInputStream { i -> out.withOutputStream { o -> o << i } }
+                if (out.length() > 100000) { ok = true; break }
+            } catch (Exception e) { logger.warn("No se pudo descargar ${u}: ${e.message}") }
+        }
+        if (!ok) throw new GradleException('No se pudo descargar three.min.js. Guárdalo a mano en app/src/main/assets/libs/')
+    }
+}
+preBuild.dependsOn 'downloadThree'
