@@ -7,17 +7,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q "$(ls *.zip | head -1)" -d proyecto
+
+      - name: Descomprimir proyecto
+        run: unzip -q "$(ls *.zip | head -1)" -d proyecto
+
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with:
+          distribution: temurin
+          java-version: 17
+
       - name: Aceptar licencias del SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: Arreglar Kotlin duplicado
+        run: |
+          echo "dependencies { implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22') }" >> proyecto/app/build.gradle
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
           build-root-directory: proyecto
-      - run: gradle assembleDebug
+
+      - name: Compilar APK
+        run: gradle assembleDebug
         working-directory: proyecto
+
       - uses: actions/upload-artifact@v4
         with:
           name: Endurance24h-apk
